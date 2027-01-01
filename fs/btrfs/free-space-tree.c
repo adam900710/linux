@@ -1367,6 +1367,11 @@ int btrfs_rebuild_free_space_tree(struct btrfs_fs_info *fs_info)
 			     &block_group->runtime_flags))
 			goto next;
 
+		/* Newly created bg during rebuild, no need to rebuild fst for it. */
+		if (test_bit(BLOCK_GROUP_FLAG_NEEDS_FREE_SPACE,
+			     &block_group->runtime_flags))
+			goto next;
+
 		ret = populate_free_space_tree(trans, block_group);
 		if (unlikely(ret)) {
 			btrfs_abort_transaction(trans, ret);
