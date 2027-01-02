@@ -3540,14 +3540,15 @@ bool btrfs_bio_data_csum_ok(struct btrfs_bio *bbio,
 	if (!bbio->csum)
 		return true;
 
+	/*
+	 * Skip the range without csum for data reloc inode. EXTENT_NODATASUM
+	 * is cleared in batch after the cluster finishes reading (or on inode
+	 * eviction on error).
+	 */
 	if (btrfs_is_data_reloc_root(inode->root) &&
 	    btrfs_test_range_bit(&inode->io_tree, file_offset, end, EXTENT_NODATASUM,
-				 NULL)) {
-		/* Skip the range without csum for data reloc inode */
-		btrfs_clear_extent_bit(&inode->io_tree, file_offset, end,
-				       EXTENT_NODATASUM, NULL);
+				 NULL))
 		return true;
-	}
 
 	csum_expected = bbio->csum + (bio_offset >> fs_info->sectorsize_bits) *
 				fs_info->csum_size;

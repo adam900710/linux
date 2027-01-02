@@ -3113,8 +3113,22 @@ static int relocate_file_extent_cluster(struct reloc_control *rc)
 		if (ret)
 			break;
 	}
-	if (ret == 0)
+	if (ret == 0) {
+		/*
+		 * If we're at a folio larger than sectorsize, we may have read
+		 * some sub-folio ranges before our cluster, which populates
+		 * EXTENT_NODATASUM flag.
+		 * So round down to max folio size make sure all EXTENT_NODATASUM
+		 * triggered by this cluster is cleared.
+		 */
+		const u64 clear_start = round_down(cluster->start - offset,
+						   mapping_max_folio_size(inode->i_mapping));
+
 		WARN_ON(cluster_nr != cluster->nr);
+		btrfs_clear_extent_bit(&BTRFS_I(inode)->io_tree, clear_start,
+				       cluster->end - offset, EXTENT_NODATASUM,
+				       NULL);
+	}
 	return ret;
 }
 
